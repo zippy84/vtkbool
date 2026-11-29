@@ -620,11 +620,11 @@ bool Merger::FindConns (vtkPolyData *lines, vtkSmartPointer<vtkKdTree> kdTree, v
 
     vtkPoints *pts = lines->GetPoints();
 
-    if (n > pts->GetNumberOfPoints()) {
+    if (n == pts->GetNumberOfPoints()) {
         return false;
     }
 
-    n += 10;
+    n = static_cast<int>(std::min(static_cast<vtkIdType>(n) + 10, pts->GetNumberOfPoints()));
 
     auto foundPts = vtkSmartPointer<vtkIdList>::New();
 

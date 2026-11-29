@@ -1085,6 +1085,8 @@ void Contact::MergeMeshes () {
 
         double distSq = dx * dx + dy * dy + dz * dz;
 
+        // std::cout << vert << " -> " << vertId << " [" << p[0] << ", " << p[1] << ", " << p[2] << "], distSq " << distSq << std::endl;
+
         if (distSq < 1e-10) {
             newVertIds[i] = vertId;
         } else {

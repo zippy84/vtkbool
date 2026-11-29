@@ -93,6 +93,10 @@ int vtkPolyDataBooleanFilter::RequestData(vtkInformation *request, vtkInformatio
         resultB = vtkPolyData::SafeDownCast(outInfoB->Get(vtkDataObject::DATA_OBJECT()));
         resultC = vtkPolyData::SafeDownCast(outInfoC->Get(vtkDataObject::DATA_OBJECT()));
 
+        if (pdA->GetNumberOfPoints() == 0 || pdB->GetNumberOfPoints() == 0) {
+            return 0;
+        }
+
         using clock = std::chrono::steady_clock;
         std::vector<clock::duration> times;
         clock::time_point start;
@@ -159,20 +163,20 @@ int vtkPolyDataBooleanFilter::RequestData(vtkInformation *request, vtkInformatio
 #ifdef DEBUG
             WriteVTK("contLines.vtk", contLines);
 
-            WriteVTK("modPdA1.vtk", modPdA);
-            WriteVTK("modPdB1.vtk", modPdB);
+            WriteVTK("modPdA_1.vtk", modPdA);
+            WriteVTK("modPdB_1.vtk", modPdB);
 #endif
 
             times.push_back(clock::now()-start);
 
             if (contLines == nullptr) {
                 vtkErrorMacro("Contact failed.");
-                return 1;
+                return 0;
             }
 
             if (contLines->GetNumberOfCells() == 0) {
                 vtkErrorMacro("There is no contact.");
-                return 1;
+                return 0;
             }
 
             modPdA->EditableOn();
@@ -211,14 +215,14 @@ int vtkPolyDataBooleanFilter::RequestData(vtkInformation *request, vtkInformatio
                 GetPolyStrips(modPdB, contsB, polyStripsB)) {
 
                 vtkErrorMacro("Strips are invalid.");
-                return 1;
+                return 0;
             }
 
             // löscht bestimmte strips
 
             if (CleanStrips()) {
                 vtkErrorMacro("There is no contact.");
-                return 1;
+                return 0;
             }
 
             times.push_back(clock::now()-start);
@@ -231,7 +235,7 @@ int vtkPolyDataBooleanFilter::RequestData(vtkInformation *request, vtkInformatio
                 CutCells(modPdB, polyStripsB)) {
 
                 vtkErrorMacro("CutCells failed.");
-                return 1;
+                return 0;
             }
 
             times.push_back(clock::now()-start);
@@ -318,7 +322,7 @@ int vtkPolyDataBooleanFilter::RequestData(vtkInformation *request, vtkInformatio
 
         if (CombineRegions()) {
             vtkErrorMacro("Boolean operation failed.");
-            return 1;
+            return 0;
         }
 
         times.push_back(clock::now()-start);
@@ -614,6 +618,14 @@ bool vtkPolyDataBooleanFilter::GetPolyStrips (vtkPolyData *pd, vtkIdTypeArray *c
                     collapsed[p].emplace(sp.ind);
 
                     if (collapsed[p].size() == 2) {
+                        std::cerr << "Collapsed points found [";
+
+                        for (auto ind : collapsed[p]) {
+                            std::cerr << ind << ", ";
+                        }
+
+                        std::cerr << "]" << std::endl;
+
                         return true;
                     }
                 }
@@ -784,6 +796,8 @@ bool vtkPolyDataBooleanFilter::GetPolyStrips (vtkPolyData *pd, vtkIdTypeArray *c
 
                     if (lineB[0] != lineA[0] && lineB[1] != lineA[0] && lineB[0] != lineA[1] && lineB[1] != lineA[1]) {
                         // schnitt gefunden
+
+                        std::cerr << "Strip intersection found" << std::endl;
 
                         return true;
                     }
@@ -2833,19 +2847,14 @@ bool vtkPolyDataBooleanFilter::CombineRegions () {
             locsB.emplace(lsB, ppB->pB.loc);
 
         } else {
+            std::cerr << "Failed at line " << i << ": ppA " << (ppA == nullptr) << ", ppB " << (ppB == nullptr) << std::endl;
+
             _failed.push_back(i);
         }
 
     }
 
     if (_failed.size() > 0) {
-// #ifdef DEBUG
-        for (auto i : _failed) {
-            std::cout << "failed at " << i
-                << std::endl;
-        }
-// #endif
-
         return true;
     }
 

@@ -120,7 +120,7 @@ else()
             set_property(TEST "import_vtkbool" PROPERTY ENVIRONMENT "PYTHONPATH=${_vtkbool_pypath}")
 
             add_test(NAME "test_filter"
-                COMMAND ${Python3_EXECUTABLE} -m pytest
+                COMMAND ${Python3_EXECUTABLE} -m pytest test_filter.py
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/testing)
 
             set_property(TEST "test_filter" APPEND PROPERTY ENVIRONMENT "PYTHONPATH=${_vtkbool_pypath}")

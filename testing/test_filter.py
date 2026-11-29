@@ -918,7 +918,7 @@ def test_transform_matrix(tmp_path):
 
         # bf.SetMatrix(1, matrix)
 
-        print(bf.GetMatrix(1))
+        # print(bf.GetMatrix(1))
 
         bf.Update()
 
